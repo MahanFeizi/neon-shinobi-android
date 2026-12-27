@@ -24,3 +24,4 @@ NOTES:
 - Your HTML loads Three.js and Google Fonts from the internet, so keep internet access available during play. For a fully offline game, those assets should later be bundled locally.
 - Before public release, set a permanent app ID, app icon, privacy policy, signing key, versioning, and produce a signed Android App Bundle (AAB).
 - Keep your GitHub repository private if you do not want the game source to be public.
+Neon Shinobi Android Build v2
