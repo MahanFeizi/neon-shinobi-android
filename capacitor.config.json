@@ -1,7 +1,7 @@
 {
   "appId": "com.neonshinobi.runner",
   "appName": "Neon Shinobi",
-  "webDir": "www",
+  "webDir": "۰",
   "bundledWebRuntime": false,
   "server": {
     "androidScheme": "https"
