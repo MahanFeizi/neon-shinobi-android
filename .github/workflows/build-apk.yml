@@ -47,62 +47,38 @@ jobs:
         run: npx capacitor-assets generate --android --iconBackgroundColor "#101018"
 
       - name: Prepare release signing
-        working-directory: .
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
+          test -n "$ANDROID_KEYSTORE_BASE64"
           echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/neon-shinobi-release.jks
+          test -s android/app/neon-shinobi-release.jks
 
-          python3 - <<'PY'
-          from pathlib import Path
-          import re
+          cat >> android/app/build.gradle <<'EOF'
 
-          path = Path("android/app/build.gradle")
-          content = path.read_text()
-
-          match = re.search(r'(?m)^(\s*)buildTypes\s*\{', content)
-          if not match:
-              raise SystemExit("Could not find buildTypes in build.gradle")
-
-          indent = match.group(1)
-
-          signing = (
-              f'{indent}signingConfigs {{\n'
-              f'{indent}    release {{\n'
-              f'{indent}        storeFile file("neon-shinobi-release.jks")\n'
-              f'{indent}        storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")\n'
-              f'{indent}        keyAlias System.getenv("ANDROID_KEY_ALIAS")\n'
-              f'{indent}        keyPassword System.getenv("ANDROID_KEY_PASSWORD")\n'
-              f'{indent}    }}\n'
-              f'{indent}}}\n\n'
-          )
-
-          content = content[:match.start()] + signing + content[match.start():]
-
-          match = re.search(
-              r'(?m)^(\s*)release\s*\{',
-              content[match.end():]
-          )
-          if not match:
-              raise SystemExit("Could not find release build type")
-
-          position = match.end() + match.start() - match.start()
-          release_indent = match.group(1)
-          content = (
-              content[:position]
-              + f'\n{release_indent}    signingConfig signingConfigs.release'
-              + content[position:]
-          )
-
-          path.write_text(content)
-          print("Release signing configured successfully")
-          PY
+          android {
+              signingConfigs {
+                  release {
+                      storeFile file("neon-shinobi-release.jks")
+                      storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                      keyAlias System.getenv("ANDROID_KEY_ALIAS")
+                      keyPassword System.getenv("ANDROID_KEY_PASSWORD")
+                  }
+              }
+              buildTypes {
+                  release {
+                      signingConfig signingConfigs.release
+                  }
+              }
+          }
+          EOF
 
       - name: Build release APK
         working-directory: android
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           chmod +x gradlew
           ./gradlew assembleRelease
