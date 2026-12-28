@@ -1,4 +1,3 @@
-
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>Neon Shinobi</title>
 <meta name="claude:search" content="3D endless runner for phones. Swipe to dodge Japanese sports cars as a black-clad ninja running through neon-lit Tokyo streets at night, jump over barriers, slide under gates, collect coins and near-miss bonuses. Unlock ninjas and katana skins in the garage and buy upgrades. Similar to Subway Surfers with a cyberpunk Japan theme.">
@@ -119,6 +118,13 @@ body{margin:0;background:var(--ink);color:var(--text);font-family:var(--f-ui);fo
 .shake{animation:shake .35s}
 @keyframes shake{20%{transform:translateX(-5px)}40%{transform:translateX(5px)}60%{transform:translateX(-3px)}80%{transform:translateX(3px)}}
 @media (prefers-reduced-motion:reduce){.pop,.shake{animation-duration:.01s}}
+html[lang=fa] *{letter-spacing:0!important}
+html[lang=fa] :is(.panel,.card,.pop,#hint,#menu .foot){direction:rtl}
+html[lang=fa] .card{text-align:right}
+html[lang=fa] .jp:not(.card .jp),html[lang=fa] .panel .sub{display:none}
+#settings{overflow-y:auto}
+.panel,#sCode{box-sizing:border-box}
+#sCode{width:0}
 </style>
 
 <canvas id="gl"></canvas>
@@ -153,6 +159,7 @@ body{margin:0;background:var(--ink);color:var(--text);font-family:var(--f-ui);fo
   <div class="grow"></div>
   <div class="stack">
     <button class="btn primary" id="bPlay">PLAY</button>
+    <button class="btn cyan" id="bDaily">DAILY REWARD +200</button>
     <div class="btn-row">
       <button class="btn cyan" id="bGarage">GARAGE</button>
       <button class="btn" id="bSettings">SETTINGS</button>
@@ -172,6 +179,7 @@ body{margin:0;background:var(--ink);color:var(--text);font-family:var(--f-ui);fo
       <button class="tab" role="tab" data-tab="katana" aria-selected="false">KATANAS</button>
       <button class="tab" role="tab" data-tab="dojo" aria-selected="false">DOJO</button>
     </div>
+    <button class="btn primary" id="gBuy" style="font-size:18px;padding:12px;margin-bottom:10px;width:100%" hidden></button>
     <div class="cards" id="gList"></div>
   </div>
 </section>
@@ -190,6 +198,9 @@ body{margin:0;background:var(--ink);color:var(--text);font-family:var(--f-ui);fo
         <button class="tog" data-q="2" aria-pressed="false" style="min-width:0;padding:8px 12px">HIGH</button>
       </span>
     </div>
+    <div class="setrow"><span>Language</span><button class="tog" id="sLang">فارسی</button></div>
+    <div class="setrow"><input id="sCode" type="text" maxlength="20" autocomplete="off" autocapitalize="characters" placeholder="Secret code" style="flex:1;min-width:0;font:700 17px var(--f-ui);padding:9px;background:#0e091e;color:#fff;border:1px solid var(--line);user-select:text;-webkit-user-select:text;touch-action:auto"><button class="tog" id="sRedeem">OK</button></div>
+    <div id="sMsg" aria-live="polite" style="color:var(--gold);min-height:1.4em;margin-top:6px"></div>
     <div class="btn-row" style="margin-top:18px">
       <button class="btn" id="sReset" style="font-size:15px">RESET DATA</button>
       <button class="btn cyan" id="sBack">DONE</button>
@@ -259,14 +270,16 @@ var CHARS=[
  {name:'Akai Oni',jp:'赤鬼',price:600,cloth:0x1a0608,trim:0x5e0e16,glow:0xff3b30,scarf:0xff3b30},
  {name:'Yuki',jp:'雪',price:1500,cloth:0xc9d1e6,trim:0x7f95bf,glow:0x7ee8ff,scarf:0x7ee8ff},
  {name:'Raiden',jp:'雷電',price:3000,cloth:0x0b1030,trim:0x24367e,glow:0xffe14d,scarf:0xffe14d},
- {name:'Ōgon',jp:'黄金',price:6000,cloth:0x1d1606,trim:0xc9951a,glow:0xffc83d,scarf:0xffc83d}
+ {name:'Ōgon',jp:'黄金',price:6000,cloth:0x1d1606,trim:0xc9951a,glow:0xffc83d,scarf:0xffc83d},
+ {name:'Spider Ninja',jp:'蜘蛛',price:8000,web:true,cloth:0x0b090f,trim:0xc4102c,glow:0xff2d55,scarf:0xc4102c}
 ];
 var KATANAS=[
  {name:'Tessen',jp:'鉄閃',price:0,blade:0xdfe6ff,glow:0x8fa6ff,saya:0x14121c,wrap:0x27e6ff,guard:0x9aa0b8},
  {name:'Plasma Ao',jp:'青電',price:500,blade:0x9ff4ff,glow:0x27e6ff,saya:0x0a2230,wrap:0x27e6ff,guard:0x27e6ff},
  {name:'Crimson Fang',jp:'紅牙',price:1200,blade:0xff9aa8,glow:0xff2d4a,saya:0x2a0610,wrap:0xff2d4a,guard:0xffb0b8},
  {name:'Sakura Blade',jp:'桜刃',price:2200,blade:0xffd0e6,glow:0xff7ac0,saya:0x2a1020,wrap:0xff7ac0,guard:0xffd0e6},
- {name:'Void Edge',jp:'虚無',price:4000,blade:0xd9b3ff,glow:0xa04dff,saya:0x120620,wrap:0xa04dff,guard:0xa04dff}
+ {name:'Void Edge',jp:'虚無',price:4000,blade:0xd9b3ff,glow:0xa04dff,saya:0x120620,wrap:0xa04dff,guard:0xa04dff},
+ {name:'Ember Fang',jp:'炎牙',price:7000,ember:true,blade:0xff5a3c,glow:0xff1a1a,saya:0x240404,wrap:0xff1a1a,guard:0x3a0a0a}
 ];
 var UPS={
  magnet:{name:'Coin Magnet',jp:'磁',desc:'Pulls in nearby coins',base:8,step:2,unit:'s',costs:[300,700,1300,2200,3500],color:'#27e6ff'},
@@ -288,7 +301,7 @@ var NEON_PAINT=[0xff2d7a,0x27e6ff,0xb06bff];
    SAVE
    ===================================================================== */
 var SAVE_KEY='neonShinobi.v1';
-function defSave(){return {coins:0,best:0,bestDist:0,runs:0,char:0,katana:0,ownedChars:[0],ownedKatanas:[0],up:{magnet:0,shield:0,ghost:0,mult:0},set:{music:true,sfx:true,vibe:true,quality:1}};}
+function defSave(){return {coins:0,best:0,bestDist:0,runs:0,char:0,katana:0,ownedChars:[0],ownedKatanas:[0],masterUsed:false,daily:'',lang:'fa',up:{magnet:0,shield:0,ghost:0,mult:0},set:{music:true,sfx:true,vibe:true,quality:1}};}
 var save=defSave();
 try{
   var raw=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');
@@ -834,6 +847,19 @@ function updPetals(dt,scroll,t){
    NINJA
    ===================================================================== */
 var ninja=null;
+var webTex=null;
+function webMat(){
+  if(!webTex){
+    var c=document.createElement('canvas'); c.width=c.height=256; var g=c.getContext('2d');
+    g.fillStyle='#a80c24'; g.fillRect(0,0,256,256); g.strokeStyle='#07050f'; g.lineWidth=5;
+    for(var cx=0;cx<=256;cx+=128){
+      for(var a=0;a<8;a++){ g.beginPath(); g.moveTo(cx,128); g.lineTo(cx+190*Math.cos(a*Math.PI/4),128+190*Math.sin(a*Math.PI/4)); g.stroke(); }
+      for(var r=24;r<=96;r+=24){ g.beginPath(); for(var b=0;b<=8;b++){ var x=cx+r*Math.cos(b*Math.PI/4), y=128+r*Math.sin(b*Math.PI/4); if(!b) g.moveTo(x,y); else g.quadraticCurveTo(cx+r*.78*Math.cos((b-.5)*Math.PI/4),128+r*.78*Math.sin((b-.5)*Math.PI/4),x,y); } g.stroke(); }
+    }
+    webTex=new THREE.CanvasTexture(c); webTex.encoding=THREE.sRGBEncoding;
+  }
+  return new THREE.MeshStandardMaterial({map:webTex,emissiveMap:webTex,emissive:0xffffff,emissiveIntensity:.3,roughness:.7,metalness:.1});
+}
 function buildNinja(ci,ki){
   var ch=CHARS[ci], kt=KATANAS[ki], n={mats:[],segs:[],tails:[]}, root=new THREE.Group(); n.root=root;
   var M=function(hex,o){ var m=new THREE.MeshStandardMaterial(Object.assign({color:C(hex),roughness:.8,metalness:.05},o||{})); n.mats.push(m); return m; };
@@ -843,28 +869,30 @@ function buildNinja(ci,ki){
   var mesh=function(geo,mat,x,y,z,parent){ var m=new THREE.Mesh(geo,mat); m.position.set(x||0,y||0,z||0); (parent||root).add(m); return m; };
   var grp=function(x,y,z,parent){ var g=new THREE.Group(); g.position.set(x||0,y||0,z||0); (parent||root).add(g); return g; };
 
+  if(ch.web){ var wm=webMat(); n.mats.push(wm); }
+  var suit=ch.web?wm:cloth;
   var hip=grp(0,.95,0); n.hip=hip;
   mesh(new THREE.BoxGeometry(.36,.22,.24),cloth,0,0,0,hip);
   [-1,1].forEach(function(s){
     var lg=grp(s*.11,0,0,hip), kn=grp(0,-.46,0,lg);
     mesh(new THREE.CylinderGeometry(.105,.085,.46,8),cloth,0,-.23,0,lg);
-    mesh(new THREE.CylinderGeometry(.085,.065,.44,8),cloth,0,-.22,0,kn);
+    mesh(new THREE.CylinderGeometry(.085,.065,.44,8),suit,0,-.22,0,kn);
     mesh(new THREE.CylinderGeometry(.075,.075,.08,8),trim,0,-.36,0,kn);
     mesh(new THREE.BoxGeometry(.11,.08,.26),trim,0,-.45,-.06,kn);
     if(s<0){ n.legL=lg; n.kneeL=kn; } else { n.legR=lg; n.kneeR=kn; }
   });
   var torso=grp(0,0,0,hip); n.torso=torso;
-  var chest=mesh(new THREE.CylinderGeometry(.265,.2,.64,10),cloth,0,.36,0,torso); chest.scale.z=.65;
+  var chest=mesh(new THREE.CylinderGeometry(.265,.2,.64,10),suit,0,.36,0,torso); chest.scale.z=.65;
   var belt=mesh(new THREE.CylinderGeometry(.215,.215,.1,10),trim,0,.05,0,torso); belt.scale.z=.7;
   mesh(new THREE.BoxGeometry(.12,.1,.05),trim,0,.05,-.16,torso);
-  [-1,1].forEach(function(s){ mesh(new THREE.SphereGeometry(.12,8,6),cloth,s*.3,.62,0,torso); });
+  [-1,1].forEach(function(s){ mesh(new THREE.SphereGeometry(.12,8,6),suit,s*.3,.62,0,torso); });
   mesh(new THREE.CylinderGeometry(.09,.1,.12,8),cloth,0,.72,0,torso);
   var strap=mesh(new THREE.BoxGeometry(.045,.78,.02),trim,0,.36,-.172,torso); strap.rotation.z=-.62;
 
   var head=grp(0,.86,0,torso); n.head=head;
-  var hood=mesh(new THREE.SphereGeometry(.2,14,12),cloth,0,0,0,head); hood.scale.set(1,1.06,1.02);
+  var hood=mesh(new THREE.SphereGeometry(.2,14,12),suit,0,0,0,head); hood.scale.set(1,1.06,1.02);
   mesh(new THREE.BoxGeometry(.27,.075,.05),skin,0,.02,-.172,head);
-  [-1,1].forEach(function(s){ var e=mesh(new THREE.BoxGeometry(.07,.022,.02),glow,s*.06,.025,-.2,head); e.rotation.z=-s*.25; });
+  [-1,1].forEach(function(s){ var e=mesh(new THREE.BoxGeometry(.07,.022,.02),glow,s*.06,.025,-.2,head); e.rotation.z=-s*.25; if(ch.web){ e.visible=false; var w=mesh(new THREE.BoxGeometry(.085,.032,.024),B(0xffffff),s*.063,.028,-.207,head); w.rotation.z=s*.32; var h=glowSprite(0xffffff,.16,.09,.55); h.position.set(s*.063,.028,-.23); head.add(h); } });
   mesh(new THREE.CylinderGeometry(.208,.208,.055,14),trim,0,.075,0,head);
   mesh(new THREE.BoxGeometry(.13,.06,.02),M(0x9aa0b8,{metalness:.8,roughness:.3}),0,.09,-.2,head);
   mesh(new THREE.BoxGeometry(.1,.03,.022),glow,0,.09,-.206,head);
@@ -881,7 +909,7 @@ function buildNinja(ci,ki){
   [-1,1].forEach(function(s){
     var sh=grp(s*.34,.62,0,torso), el=grp(0,-.3,0,sh);
     mesh(new THREE.CylinderGeometry(.07,.06,.3,8),cloth,0,-.15,0,sh);
-    mesh(new THREE.CylinderGeometry(.058,.066,.28,8),cloth,0,-.14,0,el);
+    mesh(new THREE.CylinderGeometry(.058,.066,.28,8),suit,0,-.14,0,el);
     mesh(new THREE.CylinderGeometry(.07,.07,.06,8),trim,0,-.24,0,el);
     mesh(new THREE.SphereGeometry(.075,8,6),trim,0,-.3,0,el);
     if(s<0){ n.armL=sh; n.elbL=el; } else { n.armR=sh; n.elbR=el; }
@@ -898,6 +926,11 @@ function buildNinja(ci,ki){
   var blade=mesh(new THREE.BoxGeometry(.024,.78,.012),B(kt.blade),0,.94,0,kat); blade.visible=false; n.blade=blade;
   var bglow=glowSprite(kt.glow,.5,1.4,.6); bglow.position.set(0,.94,0); bglow.visible=false; kat.add(bglow); n.bglow=bglow;
 
+  if(kt.ember){
+    var fin=function(p,x,y,sz){ var f=mesh(new THREE.ConeGeometry(sz,sz*3,4),B(0xff2a1a),x,y,0,p); f.rotation.z=-Math.PI/2-.5; f.scale.z=.3; };
+    for(var q=0;q<5;q++){ fin(kat,.055,-.3+q*.17,.035); fin(blade,.045,-.28+q*.14,.04); }
+    var eg=glowSprite(0xff1a1a,.55,1.3,.45); kat.add(eg);
+  }
   n.j={tx:0,tz:0,hl:0,hr:0,kl:0,kr:0,al:0,ar:0,el:0,er:0,hx:0,ry:0,rx:0};
   n.ph=0;
   n.setDrawn=function(b){ n.blade.visible=b; n.bglow.visible=b; n.hilt.position.y=b?.78:0; };
@@ -906,7 +939,7 @@ function buildNinja(ci,ki){
 }
 function setNinja(){
   if(ninja){ scene.remove(ninja.root); }
-  ninja=buildNinja(save.char,save.katana); scene.add(ninja.root);
+  ninja=buildNinja(pv&&pv.t==='ninja'?pv.i:save.char,pv&&pv.t==='katana'?pv.i:save.katana); scene.add(ninja.root);
 }
 
 var shieldFx=new THREE.Mesh(new THREE.SphereGeometry(1.25,18,12),new THREE.MeshBasicMaterial({color:C(0xffc83d),transparent:true,opacity:.2,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false}));
@@ -1166,13 +1199,13 @@ function act(a){
 }
 function doJump(){ P.vy=JUMP_V; P.ground=false; P.slide=0; P.fastFall=false; Snd.jump(); }
 function doSlide(){ P.slide=SLIDE_T; Snd.slide(); }
-var tid=null,tx0=0,ty0=0;
-canvas.addEventListener('pointerdown',function(e){ Snd.init(); if(G.state!=='playing') return; tid=e.pointerId; tx0=e.clientX; ty0=e.clientY; try{canvas.setPointerCapture(e.pointerId);}catch(x){} });
+var tid=null,tx0=0,ty0=0,laneUsed=false;
+canvas.addEventListener('pointerdown',function(e){ Snd.init(); if(G.state!=='playing') return; tid=e.pointerId; laneUsed=false; tx0=e.clientX; ty0=e.clientY; try{canvas.setPointerCapture(e.pointerId);}catch(x){} });
 canvas.addEventListener('pointermove',function(e){
   if(e.pointerId!==tid||G.state!=='playing') return;
   var dx=e.clientX-tx0, dy=e.clientY-ty0, th=Math.max(22,Math.min(window.innerWidth,window.innerHeight)*.05);
   if(Math.hypot(dx,dy)<th) return;
-  if(Math.abs(dx)>Math.abs(dy)) act(dx>0?'right':'left'); else act(dy<0?'up':'down');
+  if(Math.abs(dx)>Math.abs(dy)){ if(!laneUsed){ if(Math.abs(dx)<32) return; laneUsed=true; act(dx>0?'right':'left'); } } else act(dy<0?'up':'down');
   tx0=e.clientX; ty0=e.clientY;
 });
 function endPtr(e){ if(e.pointerId===tid) tid=null; }
@@ -1443,7 +1476,8 @@ function frame(now){
    ===================================================================== */
 var scr={menu:$('#menu'),garage:$('#garage'),settings:$('#settings'),over:$('#over'),pause:$('#pause')};
 function show(name){ Object.keys(scr).forEach(function(k){ scr[k].hidden=(k!==name); }); }
-function refreshMenu(){ $('#mCoins').textContent=save.coins; $('#mBest').textContent=Math.floor(save.best).toLocaleString('en-US'); }
+function today(){ var d=new Date(); return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate(); }
+function refreshMenu(){ var db=$('#bDaily'), got=+save.daily>=today(); db.disabled=got; db.textContent=got?'COME BACK TOMORROW':'DAILY REWARD +200'; $('#mCoins').textContent=save.coins; $('#mBest').textContent=Math.floor(save.best).toLocaleString('en-US'); }
 function toMenu(){
   clearWorld(); G.state='menu'; G.timeScale=1; G.vel=6; ninja.setGhost(false); ninja.root.visible=true;
   $('#hud').hidden=true; show('menu'); refreshMenu(); Snd.setIntensity(0); Snd.setMood(1); Snd.engine(0,false);
@@ -1475,7 +1509,7 @@ function revive(){
 }
 
 /* garage */
-var gTab='ninja';
+var gTab='ninja', pv=null;
 function swatch(h){ return '<i style="background:#'+('000000'+h.toString(16)).slice(-6)+'"></i>'; }
 function hex(h){ return '#'+('000000'+h.toString(16)).slice(-6); }
 function mkCard(o){
@@ -1487,27 +1521,29 @@ function flashCoins(){ var c=$('#gCoinChip'); c.classList.remove('shake'); void 
 function renderGarage(){
   $('#gCoins').textContent=save.coins;
   $$('.tab').forEach(function(t){ t.setAttribute('aria-selected',t.dataset.tab===gTab?'true':'false'); });
+  var buy=$('#gBuy'); buy.hidden=!pv;
+  if(pv) buy.textContent='BUY · '+(pv.t==='ninja'?CHARS:KATANAS)[pv.i].price+' COINS';
   var box=$('#gList'); box.innerHTML=''; box.className='cards'+(gTab==='dojo'?' v':'');
   if(gTab==='ninja'){
     CHARS.forEach(function(c,i){
       var own=save.ownedChars.indexOf(i)>=0;
       box.appendChild(mkCard({jp:c.jp,name:c.name,sw:[c.cloth,c.trim,c.glow,c.scarf],color:hex(c.glow),on:save.char===i,locked:!own,
-        status:save.char===i?'EQUIPPED':own?'SELECT':c.price+' COINS',
+        status:save.char===i?'EQUIPPED':own?'SELECT':pv&&pv.t==='ninja'&&pv.i===i?'PREVIEW':c.price+' COINS',
         fn:function(){
-          if(!own){ if(save.coins<c.price){ Snd.deny(); flashCoins(); return; } save.coins-=c.price; save.ownedChars.push(i); Snd.buy(); }
-          else Snd.click();
-          save.char=i; persist(); setNinja(); renderGarage();
+          Snd.click();
+          if(own){ pv=null; save.char=i; persist(); } else pv={t:'ninja',i:i};
+          setNinja(); renderGarage();
         }}));
     });
   } else if(gTab==='katana'){
     KATANAS.forEach(function(k,i){
       var own=save.ownedKatanas.indexOf(i)>=0;
       box.appendChild(mkCard({jp:k.jp,name:k.name,sw:[k.blade,k.glow,k.wrap,k.saya],color:hex(k.glow),on:save.katana===i,locked:!own,
-        status:save.katana===i?'EQUIPPED':own?'SELECT':k.price+' COINS',
+        status:save.katana===i?'EQUIPPED':own?'SELECT':pv&&pv.t==='katana'&&pv.i===i?'PREVIEW':k.price+' COINS',
         fn:function(){
-          if(!own){ if(save.coins<k.price){ Snd.deny(); flashCoins(); return; } save.coins-=k.price; save.ownedKatanas.push(i); Snd.buy(); }
-          else Snd.click();
-          save.katana=i; persist(); setNinja(); renderGarage();
+          Snd.click();
+          if(own){ pv=null; save.katana=i; persist(); } else pv={t:'katana',i:i};
+          setNinja(); renderGarage();
         }}));
     });
   } else {
@@ -1545,13 +1581,66 @@ $('#sReset').addEventListener('click',function(){
   save=defSave(); persist(); resetArmed=false; b.textContent='RESET DATA'; setNinja(); renderSettings(); applyQuality(); Snd.applySettings(); refreshMenu();
 });
 
+$('#sRedeem').addEventListener('click',function(){
+  Snd.init(); var m=$('#sMsg'), code=$('#sCode').value.trim().toUpperCase();
+  if(code!=='MASTERKEY'){ m.textContent='Invalid code'; Snd.deny(); return; }
+  if(save.masterUsed){ m.textContent='This code was already used'; Snd.deny(); return; }
+  CHARS.forEach(function(c,i){ if(save.ownedChars.indexOf(i)<0) save.ownedChars.push(i); });
+  KATANAS.forEach(function(k,i){ if(save.ownedKatanas.indexOf(i)<0) save.ownedKatanas.push(i); });
+  save.masterUsed=true; persist(); $('#sCode').value=''; m.textContent='All skins and katanas unlocked!'; Snd.buy();
+});
+
+$('#bDaily').addEventListener('click',function(){
+  if(+save.daily>=today()) return;
+  Snd.init(); save.daily=today(); save.coins+=200; persist(); Snd.buy(); refreshMenu();
+});
+
+/* language */
+var FA={'DAILY REWARD +200':'جایزه‌ی روزانه +۲۰۰','COME BACK TOMORROW':'فردا دوباره بیا','PREVIEW':'پیش‌نمایش','PLAY':'بازی','GARAGE':'گاراژ','SETTINGS':'تنظیمات','Best':'رکورد','PAUSED':'توقف','RESUME':'ادامه','RESTART':'از اول','MENU':'منو','CAUGHT':'گیر افتادی','Score':'امتیاز','NEW BEST':'رکورد جدید','Distance':'مسافت','Coins':'سکه','Near misses':'از بیخ گوش','RUN AGAIN':'دوباره','BACK':'بازگشت','NINJAS':'نینجاها','KATANAS':'شمشیرها','DOJO':'ارتقا','Music':'موسیقی','Sound effects':'صداها','Vibration':'لرزش','Graphics':'گرافیک','LOW':'کم','MED':'متوسط','HIGH':'زیاد','ON':'روشن','OFF':'خاموش','Language':'زبان','OK':'ثبت','RESET DATA':'پاک کردن اطلاعات','TAP AGAIN':'دوباره بزن','DONE':'تمام','EQUIPPED':'انتخاب‌شده','SELECT':'انتخاب','MAX':'حداکثر','REVIVED ALREADY':'قبلاً زنده شدی','Coin Magnet':'آهنربای سکه','Spirit Shield':'سپر روح','Shadow Dash':'جهش سایه','Lucky Charm':'طلسم شانس','COIN MAGNET':'آهنربای سکه','SPIRIT SHIELD':'سپر روح','SHADOW DASH':'جهش سایه','STUMBLE':'سکندری','SWIPE TO MOVE':'برای حرکت بکش','← → lanes · ↑ jump · ↓ slide':'← → تغییر خط · ↑ پرش · ↓ سُر','Swipe ← → to change lane · ↑ jump · ↓ slide':'← → تغییر خط · ↑ پرش · ↓ سُر','Invalid code':'کد نادرست است','This code was already used':'این کد قبلاً استفاده شده','All skins and katanas unlocked!':'تمام اسکین‌ها و شمشیرها آزاد شدند!','Kage':'سایه','Akai Oni':'دیو سرخ','Yuki':'برف','Raiden':'رعد','Ōgon':'طلایی','Spider Ninja':'نینجای عنکبوتی','Tessen':'برق آهن','Plasma Ao':'پلاسمای آبی','Crimson Fang':'نیش سرخ','Sakura Blade':'تیغ ساکورا','Void Edge':'لبه‌ی پوچی','Ember Fang':'نیش آتشین'};
+var DESC={'Pulls in nearby coins':'سکه‌های نزدیک را جذب می‌کند','Absorbs one crash':'یک برخورد را خنثی می‌کند','Speed boost, pass through traffic':'سرعت و عبور از ماشین‌ها','Score multiplier':'ضریب امتیاز'};
+function tr(t){
+  var k=t.trim(), m; if(!k) return t;
+  if(FA[k]) return t.replace(k,FA[k]);
+  if((m=k.match(/^(\d+) COINS$/))) return m[1]+' سکه';
+  if((m=k.match(/^BUY · (\d+) COINS$/))) return 'خرید · '+m[1]+' سکه';
+  if(k==='REVIVE · 200 COINS') return 'ادامه‌ی بازی · ۲۰۰ سکه';
+  if((m=k.match(/^NEAR MISS \+(\d+)$/))) return 'از بیخ گوش +'+m[1];
+  if(k.indexOf('COMBO')>=0) return t.replace('COMBO','ترکیب');
+  for(var d in DESC) if(k.indexOf(d)===0) return t.replace(d,DESC[d]);
+  return t;
+}
+function localize(root){
+  var fa=save.lang==='fa', w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT), x;
+  while((x=w.nextNode())){
+    if(x.parentNode.id==='sLang'||/^(SCRIPT|STYLE)$/.test(x.parentNode.nodeName)) continue;
+    if(x._out!==x.nodeValue) x._src=x.nodeValue;
+    var out=fa?tr(x._src):x._src; x._out=out; if(x.nodeValue!==out) x.nodeValue=out;
+  }
+}
+function applyLang(){
+  var fa=save.lang==='fa'; document.documentElement.lang=fa?'fa':'en';
+  $('#sLang').textContent=fa?'فارسی':'English'; $('#sCode').placeholder=fa?'کد مخفی':'Secret code';
+  localize(document.body);
+}
+new MutationObserver(function(){ localize(document.body); }).observe(document.body,{subtree:true,childList:true,characterData:true});
+$('#sLang').addEventListener('click',function(){ save.lang=save.lang==='fa'?'en':'fa'; persist(); $('#sMsg').textContent=''; applyLang(); Snd.click(); });
+applyLang();
+
 /* buttons */
 $('#bPlay').addEventListener('click',startRun);
 $('#bGarage').addEventListener('click',function(){ Snd.init(); Snd.click(); openGarage(); });
 $('#bSettings').addEventListener('click',function(){ Snd.init(); Snd.click(); G.state='settings'; show('settings'); renderSettings(); });
 $('#sBack').addEventListener('click',function(){ Snd.click(); toMenu(); });
-$('#gBack').addEventListener('click',function(){ Snd.click(); toMenu(); });
-$$('.tab').forEach(function(t){ t.addEventListener('click',function(){ gTab=t.dataset.tab; Snd.click(); renderGarage(); }); });
+$('#gBack').addEventListener('click',function(){ Snd.click(); if(pv){ pv=null; setNinja(); } toMenu(); });
+$('#gBuy').addEventListener('click',function(){
+  if(!pv) return;
+  var ni=pv.t==='ninja', item=(ni?CHARS:KATANAS)[pv.i];
+  if(save.coins<item.price){ Snd.deny(); flashCoins(); return; }
+  save.coins-=item.price; (ni?save.ownedChars:save.ownedKatanas).push(pv.i);
+  if(ni) save.char=pv.i; else save.katana=pv.i;
+  pv=null; persist(); Snd.buy(); setNinja(); renderGarage();
+});
+$$('.tab').forEach(function(t){ t.addEventListener('click',function(){ gTab=t.dataset.tab; if(pv){ pv=null; setNinja(); } Snd.click(); renderGarage(); }); });
 $('#btnPause').addEventListener('click',function(){ Snd.click(); pauseGame(); });
 $('#pResume').addEventListener('click',function(){ Snd.click(); resumeGame(); });
 $('#pRestart').addEventListener('click',function(){ startRun(); });
